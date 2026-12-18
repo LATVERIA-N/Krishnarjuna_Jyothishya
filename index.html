@@ -1,9 +1,16 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="studio">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>KRISHNARJUNA JYOTHISHA</title>
+  <meta name="description" content="Krishnarjuna Jyothisha: Ancient Vedic Astrology, Mahabharata Inspired Guidance. Online consultation by phone, booked on WhatsApp." />
+  <meta name="theme-color" content="#0b0d1a" />
+  <script>
+    // Runs before first paint: visitors who ask for less motion start in the plain view.
+    document.documentElement.className =
+      matchMedia('(prefers-reduced-motion: reduce)').matches ? 'js plain' : 'js studio';
+  </script>
   <link rel="stylesheet" href="style.css" />
   <!-- FONT AWESOME ICONS -->
   <link
@@ -13,13 +20,30 @@
 </head>
 <body>
 
-  <!-- HERO — scroll-driven frame animation (Public/Frames/KAJ_BG-001.jpg …) -->
-  <header class="hero scroll-animation" id="hero">
-    <div class="hero-sticky">
-      <canvas id="hero-canvas" aria-hidden="true"></canvas>
-      <div class="overlay"></div>
-      <div class="hero-content">
-        <h1>KRISHNARJUNA JYOTHISHA</h1>
+  <!-- BACKGROUND: Public/Frames/KAJ_BG-001.jpg … 150.jpg, played by scrolling -->
+  <div class="stage" aria-hidden="true">
+    <canvas id="frames"></canvas>
+    <div class="shade" id="shade"></div>
+  </div>
+
+  <!-- TOP BAR -->
+  <header class="hud">
+    <a class="who" href="#top">Shreyas Abhimanya<small>Krishnarjuna Jyothisha</small></a>
+    <div class="hud-actions">
+      <a class="chip chip-book" href="https://wa.me/919449708568" target="_blank" rel="noopener">
+        <i class="fa-brands fa-whatsapp" aria-hidden="true"></i> Book
+      </a>
+      <button class="chip js-only" id="lights" type="button" aria-pressed="false">Lights</button>
+      <button class="chip js-only" id="plain" type="button">Plain view</button>
+    </div>
+  </header>
+
+  <main>
+
+    <!-- OPENING -->
+    <section class="scene opening" id="top">
+      <h1><span>KRISHNARJUNA</span> <span>JYOTHISHA</span></h1>
+      <div class="opening-text">
         <p class="quote">
           "Based on previous birth karma, destiny is decided before birth.
           We are the master of our destiny!"
@@ -28,105 +52,110 @@
           Dharma is the only way to heaven. <br />
           Adharma is the painful way to hell.
         </p>
-        <a href="https://wa.me/919449708568" target="_blank" class="btn">
-          <i class="fa-brands fa-whatsapp"></i>
+        <a href="https://wa.me/919449708568" target="_blank" rel="noopener" class="btn">
+          <i class="fa-brands fa-whatsapp" aria-hidden="true"></i>
           WhatsApp Now
         </a>
       </div>
-    </div>
-  </header>
+    </section>
 
-  <!-- ABOUT -->
-  <section class="about">
-    <h2>WE PREDICT PAST THEN FUTURE</h2>
-    <p class="about-text">
-      <strong>About Myself:</strong>
-      Holding a master's degree in Astrology from
-      GOLD TREE ASTRO's Nakshatra Nadi under the guidance of
-      Dinesh Guruji, with experience of over 4 years.
-    </p>
-    <p class="note-text">
-      <strong>Note:</strong>
-      The predictions told to people around us are close to truth
-      and nearly 90% accurate.
-    </p>
-    <div class="mantra">
-      🙏 ಶ್ರೀ ಕೃಷ್ಣಾರ್ಪಣಮಸ್ತು 🙏 <br />
-      🙏 Sri Krishnarpanamasthu 🙏
-    </div>
-  </section>
-
-  <!-- SERVICES -->
-  <section class="services">
-    <h2>Astrology Services</h2>
-    <div class="service-grid">
-      <div class="card">Ask Any Questions<span>ಯಾವುದೇ ಪ್ರಶ್ನೆಗಳನ್ನು ಕೇಳಿ</span></div>
-      <div class="card">Job &amp; Career Predictions<span>ಉದ್ಯೋಗ ಮತ್ತು ವೃತ್ತಿ ಭವಿಷ್ಯ</span></div>
-      <div class="card">Government Job Yoga<span>ಸರ್ಕಾರಿ ಉದ್ಯೋಗ ಯೋಗ</span></div>
-      <div class="card">Marriage &amp; Matching<span>ವಿವಾಹ ಮತ್ತು ಹೊಂದಾಣಿಕೆ</span></div>
-      <div class="card">Business &amp; Money Guidance<span>ವ್ಯಾಪಾರ ಮತ್ತು ಹಣ ಮಾರ್ಗದರ್ಶನ</span></div>
-      <div class="card">Property &amp; Vehicle Yoga<span>ಆಸ್ತಿ ಮತ್ತು ವಾಹನ ಯೋಗ</span></div>
-      <div class="card">Foreign Settlement Yoga<span>ವಿದೇಶ ನೆಲೆಸುವ ಯೋಗ</span></div>
-      <div class="card">Palmistry &amp; Numerology<span>ಹಸ್ತರೇಖೆ ಮತ್ತು ಸಂಖ್ಯಾಶಾಸ್ತ್ರ</span></div>
-      <div class="card">Health Remedies<span>ಆರೋಗ್ಯ ಪರಿಹಾರಗಳು</span></div>
-      <div class="card">Gemstone Guidance<span>ರತ್ನ ಮಾರ್ಗದರ್ಶನ</span></div>
-    </div>
-  </section>
-
-  <!-- CONSULTATION FEES -->
-  <section class="pricing">
-    <h2>Consultation Fees</h2>
-    <div class="price-buttons">
-      <button class="price-btn">20 Min <span>₹250</span></button>
-      <button class="price-btn">30 Min <span>₹350</span></button>
-      <button class="price-btn">40 Min <span>₹500</span></button>
-      <button class="price-btn">50 Min <span>₹600</span></button>
-      <button class="price-btn">1 Hour <span>₹700</span></button>
-    </div>
-  </section>
-
-  <!-- CONTACT -->
-  <section class="payment">
-    <h2>CONTACT</h2>
-    <h3 class="name-title">Shreyas Abhimanya</h3>
-    <div class="contact-wrapper">
-      <div class="contact-item">
-        <i class="fa-solid fa-user"></i>
-        <span>Name: Shreyas Abhimanya</span>
+    <!-- ABOUT -->
+    <section class="scene about" id="about">
+      <h2>WE PREDICT PAST THEN FUTURE</h2>
+      <div class="obj paper" data-say="Over 4 years of Nakshatra Nadi.">
+        <p>
+          <strong>About Myself:</strong>
+          Holding a master's degree in Astrology from
+          GOLD TREE ASTRO's Nakshatra Nadi under the guidance of
+          Dinesh Guruji, with experience of over 4 years.
+        </p>
+        <p class="note-text">
+          <strong>Note:</strong>
+          The predictions told to people around us are close to truth
+          and nearly 90% accurate.
+        </p>
       </div>
-      <div class="contact-item">
-        <i class="fa-solid fa-money-bill-transfer"></i>
-        <span>UPI: 8147457441</span>
+      <div class="obj leaf">
+        <p>
+          🙏 <span lang="kn">ಶ್ರೀ ಕೃಷ್ಣಾರ್ಪಣಮಸ್ತು</span> 🙏 <br />
+          🙏 Sri Krishnarpanamasthu 🙏
+        </p>
       </div>
-      <div class="contact-item">
-        <i class="fa-brands fa-whatsapp"></i>
-        <span>WhatsApp: 9449708568</span>
+    </section>
+
+    <!-- SERVICES -->
+    <section class="scene services" id="services">
+      <h2>Astrology Services</h2>
+      <ul class="tray">
+        <li class="obj polaroid" data-say="Bring the question on your mind."><i class="shot fa-solid fa-circle-question" aria-hidden="true"></i><b>Ask Any Questions</b><span lang="kn">ಯಾವುದೇ ಪ್ರಶ್ನೆಗಳನ್ನು ಕೇಳಿ</span></li>
+        <li class="obj polaroid" data-say="For a new job, a change, or a stuck career."><i class="shot fa-solid fa-briefcase" aria-hidden="true"></i><b>Job &amp; Career Predictions</b><span lang="kn">ಉದ್ಯೋಗ ಮತ್ತು ವೃತ್ತಿ ಭವಿಷ್ಯ</span></li>
+        <li class="obj polaroid" data-say="Is a government job in your chart?"><i class="shot fa-solid fa-landmark" aria-hidden="true"></i><b>Government Job Yoga</b><span lang="kn">ಸರ್ಕಾರಿ ಉದ್ಯೋಗ ಯೋಗ</span></li>
+        <li class="obj polaroid" data-say="For couples and families, before the wedding."><i class="shot fa-solid fa-ring" aria-hidden="true"></i><b>Marriage &amp; Matching</b><span lang="kn">ವಿವಾಹ ಮತ್ತು ಹೊಂದಾಣಿಕೆ</span></li>
+        <li class="obj polaroid" data-say="For decisions about business and money."><i class="shot fa-solid fa-coins" aria-hidden="true"></i><b>Business &amp; Money Guidance</b><span lang="kn">ವ್ಯಾಪಾರ ಮತ್ತು ಹಣ ಮಾರ್ಗದರ್ಶನ</span></li>
+        <li class="obj polaroid" data-say="Thinking of a house, land or a vehicle?"><i class="shot fa-solid fa-house" aria-hidden="true"></i><b>Property &amp; Vehicle Yoga</b><span lang="kn">ಆಸ್ತಿ ಮತ್ತು ವಾಹನ ಯೋಗ</span></li>
+        <li class="obj polaroid" data-say="Hoping to settle abroad?"><i class="shot fa-solid fa-plane" aria-hidden="true"></i><b>Foreign Settlement Yoga</b><span lang="kn">ವಿದೇಶ ನೆಲೆಸುವ ಯೋಗ</span></li>
+        <li class="obj polaroid" data-say="Your palm and your numbers."><i class="shot fa-solid fa-hand" aria-hidden="true"></i><b>Palmistry &amp; Numerology</b><span lang="kn">ಹಸ್ತರೇಖೆ ಮತ್ತು ಸಂಖ್ಯಾಶಾಸ್ತ್ರ</span></li>
+        <li class="obj polaroid" data-say="Remedies from astrology, alongside your doctor's care."><i class="shot fa-solid fa-leaf" aria-hidden="true"></i><b>Health Remedies</b><span lang="kn">ಆರೋಗ್ಯ ಪರಿಹಾರಗಳು</span></li>
+        <li class="obj polaroid" data-say="Ask which stone suits you."><i class="shot fa-solid fa-gem" aria-hidden="true"></i><b>Gemstone Guidance</b><span lang="kn">ರತ್ನ ಮಾರ್ಗದರ್ಶನ</span></li>
+      </ul>
+    </section>
+
+    <!-- CONSULTATION FEES: each note opens WhatsApp with the message already typed -->
+    <section class="scene fees" id="fees">
+      <h2>Consultation Fees</h2>
+      <ul class="tray">
+        <li><a class="obj sticky" data-say="Book 20 minutes on WhatsApp." target="_blank" rel="noopener" href="https://wa.me/919449708568?text=Hi%2C%20I%20would%20like%20to%20book%20a%2020%20Min%20consultation%20(%E2%82%B9250).">20 Min <b>₹250</b></a></li>
+        <li><a class="obj sticky" data-say="Book 30 minutes on WhatsApp." target="_blank" rel="noopener" href="https://wa.me/919449708568?text=Hi%2C%20I%20would%20like%20to%20book%20a%2030%20Min%20consultation%20(%E2%82%B9350).">30 Min <b>₹350</b></a></li>
+        <li><a class="obj sticky" data-say="Book 40 minutes on WhatsApp." target="_blank" rel="noopener" href="https://wa.me/919449708568?text=Hi%2C%20I%20would%20like%20to%20book%20a%2040%20Min%20consultation%20(%E2%82%B9500).">40 Min <b>₹500</b></a></li>
+        <li><a class="obj sticky" data-say="Book 50 minutes on WhatsApp." target="_blank" rel="noopener" href="https://wa.me/919449708568?text=Hi%2C%20I%20would%20like%20to%20book%20a%2050%20Min%20consultation%20(%E2%82%B9600).">50 Min <b>₹600</b></a></li>
+        <li><a class="obj sticky" data-say="Book a full hour on WhatsApp." target="_blank" rel="noopener" href="https://wa.me/919449708568?text=Hi%2C%20I%20would%20like%20to%20book%20a%201%20Hour%20consultation%20(%E2%82%B9700).">1 Hour <b>₹700</b></a></li>
+      </ul>
+    </section>
+
+    <!-- CONTACT -->
+    <section class="scene contact" id="contact">
+      <div class="contact-left">
+        <h2>CONTACT</h2>
+        <div class="obj visiting">
+          <h3>Shreyas Abhimanya</h3>
+          <p>
+            <i class="fa-solid fa-money-bill-transfer" aria-hidden="true"></i>
+            UPI: <span data-nodrag>8147457441</span>
+          </p>
+        </div>
+        <div class="obj paper consult-note">
+          <p>📞 Online consultation will be conducted through phone calls.</p>
+          <p>💬 Appointments will be managed through WhatsApp text or call.</p>
+        </div>
       </div>
-      <div class="contact-item">
-        <i class="fa-brands fa-instagram"></i>
+      <div class="contact-right">
+        <a class="obj phone" data-say="Text or call to fix a time." href="https://wa.me/919449708568" target="_blank" rel="noopener">
+          <i class="fa-brands fa-whatsapp" aria-hidden="true"></i>
+          <span>WhatsApp: 9449708568</span>
+          <b>Book Consultation</b>
+        </a>
         <a
+          class="obj insta"
+          data-say="Follow on Instagram."
           href="https://www.instagram.com/krishna_arjunaa_jyothishya?igsh=MXQ4cWg3cmVwbWlwdw=="
           target="_blank"
+          rel="noopener"
         >
+          <i class="fa-brands fa-instagram" aria-hidden="true"></i>
           @krishna_arjunaa_jyothishya
         </a>
       </div>
-    </div>
-    <div class="consult-note">
-      <p>📞 Online consultation will be conducted through phone calls.</p>
-      <p>💬 Appointments will be managed through WhatsApp text or call.</p>
-    </div>
-    <a href="https://wa.me/919449708568" target="_blank" class="btn consultation-btn">
-      <i class="fa-brands fa-whatsapp"></i>
-      Book Consultation
-    </a>
-  </section>
+    </section>
+
+  </main>
 
   <!-- FOOTER -->
   <footer>
     <h3>KRISHNARJUNA JYOTHISHA</h3>
     <p>Ancient Vedic Astrology • Mahabharata Inspired Guidance</p>
   </footer>
+
+  <div class="bubble" id="bubble" aria-hidden="true"></div>
 
   <script src="script.js"></script>
 </body>
