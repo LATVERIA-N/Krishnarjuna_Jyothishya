@@ -1,303 +1,238 @@
 // ============================================================
-//  KRISHNARJUNA JYOTHISHA — script.js
-//  Enhancements:
-//   1. Hero scroll-driven frame animation (public/frames/KAJ_BG-###.jpg)
-//   2. Smooth reveal animation for cards and sections on scroll
-//   3. WhatsApp button pulse on load
-//   4. Price button click feedback
+//  KRISHNARJUNA JYOTHISHA: script.js
+//   1. Background frames, played by scrolling the whole page
+//   2. The light that follows the cursor
+//   3. Speech bubble and draggable objects
+//   4. Lights and Plain view buttons
 // ============================================================
+(function () {
+  'use strict';
 
-document.addEventListener('DOMContentLoaded', function () {
+  const root = document.documentElement;
+  const isStudio = () => root.classList.contains('studio');
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const clamp = (n, min, max) => Math.min(max, Math.max(min, n));
 
-  // ── 1. HERO FRAME ANIMATION ─────────────────────────────────
-  // Frames: Public/Frames/KAJ_BG-001.jpg … KAJ_BG-150.jpg (names unchanged)
+  // ── 1. FRAMES ───────────────────────────────────────────────
+  // Public/Frames/KAJ_BG-001.jpg … KAJ_BG-150.jpg (names are case-sensitive on GitHub Pages)
   const FRAME_COUNT = 150;
-  const FRAME_PATHS = [
-    'Public/Frames/KAJ_BG-',
-    './Public/Frames/KAJ_BG-',
-    'public/frames/KAJ_BG-',
-    './public/frames/KAJ_BG-'
-  ];
+  const PARALLEL_LOADS = 8;
+  const canvas = document.getElementById('frames');
+  const ctx = canvas.getContext('2d');
+  const frames = new Array(FRAME_COUNT);
+  let position = 0;   // eased frame position
+  let drawn = null;   // image currently on the canvas
+  let ticking = false;
+  let loading = false;
 
-  function framePath(n, pathIndex) {
-    const base = FRAME_PATHS[pathIndex !== undefined ? pathIndex : 0];
-    return base + String(n).padStart(3, '0') + '.jpg';
+  const frameUrl = (i) => 'Public/Frames/KAJ_BG-' + String(i + 1).padStart(3, '0') + '.jpg';
+
+  function targetFrame() {
+    const scrollable = root.scrollHeight - innerHeight;
+    return scrollable > 0 ? clamp(scrollY / scrollable, 0, 1) * (FRAME_COUNT - 1) : 0;
   }
 
-  const HERO_TEXT_FADE_END = 0.25;
-  const heroSection = document.getElementById('hero');
-  const canvas = document.getElementById('hero-canvas');
-  const heroContent = document.querySelector('.hero-content');
-
-  if (heroSection && canvas) {
-    const ctx = canvas.getContext('2d');
-    const frames = new Array(FRAME_COUNT);
-    let heroReady = false;
-    let lastFrame = -1;
-    let ticking = false;
-    let loadedCount = 0;
-    let successCount = 0;
-    const BATCH_SIZE = 12;
-
-    function getFrameImage(index) {
-      if (frames[index] && frames[index].naturalWidth) {
-        return frames[index];
-      }
-      for (let i = index; i >= 0; i--) {
-        if (frames[i] && frames[i].naturalWidth) {
-          return frames[i];
-        }
-      }
-      for (let j = index + 1; j < FRAME_COUNT; j++) {
-        if (frames[j] && frames[j].naturalWidth) {
-          return frames[j];
-        }
-      }
-      return null;
+  // Nearest loaded frame, so a slow or missing file never leaves a gap.
+  function nearestFrame(i) {
+    for (let d = 0; d < FRAME_COUNT; d++) {
+      if (frames[i - d]) return frames[i - d];
+      if (frames[i + d]) return frames[i + d];
     }
+    return null;
+  }
 
-    function drawFrame(index) {
-      const img = getFrameImage(index);
-      if (!ctx || !img) return;
+  function draw() {
+    const img = nearestFrame(Math.round(position));
+    if (!img || img === drawn || !canvas.width) return;
+    const scale = Math.max(canvas.width / img.naturalWidth, canvas.height / img.naturalHeight);
+    const w = img.naturalWidth * scale;
+    const h = img.naturalHeight * scale;
+    ctx.drawImage(img, (canvas.width - w) / 2, (canvas.height - h) / 2, w, h);
+    drawn = img;
+  }
 
-      const cw = canvas.clientWidth;
-      const ch = canvas.clientHeight;
-      if (!cw || !ch) return;
+  function tick() {
+    const gap = targetFrame() - position;
+    position += reducedMotion || Math.abs(gap) < 0.4 ? gap : gap * 0.18;
+    draw();
+    ticking = Math.abs(targetFrame() - position) > 0.01;
+    if (ticking) requestAnimationFrame(tick);
+  }
 
-      const imgRatio = img.naturalWidth / img.naturalHeight;
-      const canvasRatio = cw / ch;
-      let drawW;
-      let drawH;
+  function update() {
+    if (ticking || !isStudio()) return;
+    ticking = true;
+    requestAnimationFrame(tick);
+  }
 
-      if (canvasRatio > imgRatio) {
-        drawW = cw;
-        drawH = cw / imgRatio;
-      } else {
-        drawH = ch;
-        drawW = ch * imgRatio;
-      }
+  function resize() {
+    const ratio = Math.min(devicePixelRatio || 1, 2);
+    const w = Math.round(canvas.clientWidth * ratio);
+    const h = Math.round(canvas.clientHeight * ratio);
+    if (w === canvas.width && h === canvas.height) return;
+    canvas.width = w;
+    canvas.height = h;
+    drawn = null;
+    draw();
+    update();
+  }
 
-      if (window.innerWidth <= 768) {
-        drawW *= 1.3;
-        drawH *= 1.3;
-      }
-
-      const drawX = (cw - drawW) / 2;
-      const drawY = (ch - drawH) / 2;
-      ctx.clearRect(0, 0, cw, ch);
-      ctx.drawImage(img, drawX, drawY, drawW, drawH);
+  // First frame, then evenly spread ones, then the gaps: scrolling works early on slow phones.
+  function loadFrames() {
+    if (loading) return;
+    loading = true;
+    const queue = [];
+    for (let step = 16; step >= 1; step /= 2) {
+      for (let i = 0; i < FRAME_COUNT; i += step) if (!queue.includes(i)) queue.push(i);
     }
-
-    function resizeCanvas() {
-      const dpr = window.devicePixelRatio || 1;
-      const w = window.innerWidth;
-      const h = window.innerHeight;
-      canvas.width = Math.floor(w * dpr);
-      canvas.height = Math.floor(h * dpr);
-      canvas.style.width = w + 'px';
-      canvas.style.height = h + 'px';
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      if (heroReady && lastFrame >= 0) {
-        drawFrame(lastFrame);
-      }
-    }
-
-    function enableHero() {
-      if (heroReady) return;
-      heroReady = true;
-      resizeCanvas();
-      onScroll();
-    }
-
-    function frameIndexForProgress(progress) {
-      if (progress <= 0) return 0;
-      if (progress >= 1) return FRAME_COUNT - 1;
-      return Math.min(
-        FRAME_COUNT - 1,
-        Math.max(0, Math.round(progress * (FRAME_COUNT - 1)))
-      );
-    }
-
-    function onScroll() {
-      if (ticking) return;
-      ticking = true;
-
-      requestAnimationFrame(function () {
-        ticking = false;
-        const rect = heroSection.getBoundingClientRect();
-        const scrollable = heroSection.offsetHeight - window.innerHeight;
-        const progress = scrollable <= 0
-          ? 0
-          : Math.min(1, Math.max(0, -rect.top / scrollable));
-
-        if (heroReady) {
-          const frameIndex = frameIndexForProgress(progress);
-          if (frameIndex !== lastFrame) {
-            lastFrame = frameIndex;
-            drawFrame(frameIndex);
-          }
-        }
-
-        if (heroContent) {
-          if (progress < 0.04) {
-            heroContent.style.opacity = '1';
-            heroContent.style.transform = 'translateY(0)';
-          } else {
-            const opacity = Math.max(0.35, 1 - progress / HERO_TEXT_FADE_END);
-            heroContent.style.opacity = String(opacity);
-            heroContent.style.transform =
-              'translateY(' + ((1 - opacity) * 12) + 'px)';
-          }
-        }
-      });
-    }
-
-    function onFrameSettled() {
-      loadedCount++;
-      if (loadedCount >= FRAME_COUNT && successCount === 0) {
-        showGradientFallback();
-      }
-    }
-
-    function loadFrame(index, pathTry) {
+    const next = () => {
+      if (!queue.length) return;
+      const i = queue.shift();
       const img = new Image();
-      img.onload = function () {
-        frames[index] = img;
-        successCount++;
-        onFrameSettled();
-        if (index === 0) {
-          enableHero();
-        } else if (heroReady && index === lastFrame) {
-          drawFrame(index);
-        }
-      };
-      img.onerror = function () {
-        if (pathTry + 1 < FRAME_PATHS.length) {
-          loadFrame(index, pathTry + 1);
-        } else {
-          onFrameSettled();
-        }
-      };
-      img.src = framePath(index + 1, pathTry);
-    }
-
-    function loadFrameBatch(start) {
-      const end = Math.min(start + BATCH_SIZE, FRAME_COUNT);
-      for (let i = start; i < end; i++) {
-        loadFrame(i, 0);
-      }
-      if (end < FRAME_COUNT) {
-        window.setTimeout(function () {
-          loadFrameBatch(end);
-        }, 40);
-      }
-    }
-
-    function showGradientFallback() {
-      if (!ctx || heroReady) return;
-      heroReady = true;
-      lastFrame = 0;
-      resizeCanvas();
-      const cw = canvas.clientWidth;
-      const ch = canvas.clientHeight;
-      const gradient = ctx.createLinearGradient(0, 0, cw, ch);
-      gradient.addColorStop(0, '#1a0a00');
-      gradient.addColorStop(0.3, '#2d1500');
-      gradient.addColorStop(0.6, '#0d0a06');
-      gradient.addColorStop(1, '#1a0d00');
-      ctx.fillStyle = gradient;
-      ctx.fillRect(0, 0, cw, ch);
-      if (heroContent) {
-        heroContent.style.opacity = '1';
-      }
-      console.warn(
-        'Hero frames could not be loaded. Check Public/Frames/KAJ_BG-001.jpg … KAJ_BG-' +
-        String(FRAME_COUNT).padStart(3, '0') + '.jpg'
-      );
-    }
-
-    if (heroContent) {
-      heroContent.style.opacity = '1';
-    }
-
-    resizeCanvas();
-    loadFrame(0, 0);
-    window.setTimeout(function () {
-      loadFrameBatch(1);
-    }, 0);
-
-    window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', resizeCanvas);
-    onScroll();
-
-    window.setTimeout(function () {
-      if (!heroReady) showGradientFallback();
-    }, 8000);
+      img.src = frameUrl(i);
+      img.decode()
+        .then(() => { frames[i] = img; update(); }, () => { /* missing frame: its neighbour is drawn */ })
+        .then(next);
+    };
+    for (let n = 0; n < PARALLEL_LOADS; n++) next();
   }
 
-  // ── 2. SCROLL REVEAL ANIMATION ─────────────────────────────
-  const revealTargets = document.querySelectorAll(
-    '.card, .price-btn, .contact-item, .about, .services, .pricing, .payment'
-  );
+  addEventListener('scroll', update, { passive: true });
+  new ResizeObserver(resize).observe(canvas);
 
-  revealTargets.forEach(function (el) {
-    el.style.opacity = '0';
-    el.style.transform = 'translateY(24px)';
-    el.style.transition = 'opacity 0.5s ease, transform 0.5s ease';
-  });
+  // ── 2. THE LIGHT ────────────────────────────────────────────
+  const shade = document.getElementById('shade');
+  let light = null;
 
-  const revealObserver = new IntersectionObserver(
-    function (entries) {
-      entries.forEach(function (entry, i) {
-        if (entry.isIntersecting) {
-          setTimeout(function () {
-            entry.target.style.opacity = '1';
-            entry.target.style.transform = 'translateY(0)';
-          }, i * 60);
-          revealObserver.unobserve(entry.target);
+  function moveLight(x, y) {
+    if (!light) {
+      requestAnimationFrame(() => {
+        shade.style.setProperty('--lx', light.x + 'px');
+        shade.style.setProperty('--ly', light.y + 'px');
+        light = null;
+      });
+    }
+    light = { x, y };
+  }
+
+  addEventListener('pointermove', (e) => {
+    if (e.pointerType !== 'touch') moveLight(e.clientX, e.clientY);
+  }, { passive: true });
+
+  // Touch screens have no cursor: the light goes where you tap, then drifts by itself.
+  if (matchMedia('(hover: none)').matches) {
+    let lastTouch = -Infinity;
+    addEventListener('pointerdown', (e) => {
+      lastTouch = performance.now();
+      moveLight(e.clientX, e.clientY);
+    }, { passive: true });
+    if (!reducedMotion) {
+      const drift = (t) => {
+        if (isStudio() && t - lastTouch > 2500) {
+          moveLight(innerWidth * (0.5 + Math.cos(t / 2600) * 0.28), innerHeight * (0.34 + Math.sin(t / 1900) * 0.12));
         }
-      });
-    },
-    { threshold: 0.1 }
-  );
+        requestAnimationFrame(drift);
+      };
+      requestAnimationFrame(drift);
+    }
+  }
 
-  revealTargets.forEach(function (el) {
-    revealObserver.observe(el);
+  // ── 3. SPEECH BUBBLE AND DRAGGING ───────────────────────────
+  const bubble = document.getElementById('bubble');
+  let bubbleTimer = 0;
+
+  function hush() {
+    clearTimeout(bubbleTimer);
+    bubble.classList.remove('on');
+  }
+
+  function say(el) {
+    if (!el.dataset.say || !isStudio()) return;
+    bubble.textContent = el.dataset.say;
+    const r = el.getBoundingClientRect();
+    const x = clamp(r.left + r.width / 2 - bubble.offsetWidth / 2, 10, innerWidth - bubble.offsetWidth - 10);
+    const above = r.top - bubble.offsetHeight - 10;
+    const y = above > 64 ? above : Math.min(r.bottom + 10, innerHeight - bubble.offsetHeight - 10);
+    bubble.style.transform = 'translate(' + x + 'px,' + y + 'px)';
+    bubble.classList.add('on');
+    clearTimeout(bubbleTimer);
+    bubbleTimer = setTimeout(hush, 2800);
+  }
+
+  addEventListener('scroll', hush, { passive: true });
+
+  document.querySelectorAll('.obj').forEach((el) => {
+    let start = null;
+    let moved = false;
+    let x = 0;
+    let y = 0;
+
+    el.addEventListener('pointerenter', (e) => { if (e.pointerType !== 'touch') say(el); });
+    el.addEventListener('pointerleave', (e) => { if (e.pointerType !== 'touch') hush(); });
+    el.addEventListener('focus', () => { if (el.matches(':focus-visible')) say(el); });
+    el.addEventListener('blur', hush);
+    el.addEventListener('dragstart', (e) => e.preventDefault());
+
+    // Touch is left alone so that swiping still scrolls.
+    el.addEventListener('pointerdown', (e) => {
+      moved = false;
+      if (e.pointerType === 'touch' || e.button !== 0 || !isStudio() || e.target.closest('[data-nodrag]')) return;
+      start = { px: e.clientX, py: e.clientY, x, y };
+    });
+    el.addEventListener('pointermove', (e) => {
+      if (!start) return;
+      if (!e.buttons) { drop(); return; }   // released outside the object
+      const dx = e.clientX - start.px;
+      const dy = e.clientY - start.py;
+      if (!moved) {
+        if (Math.hypot(dx, dy) < 5) return;
+        moved = true;
+        el.setPointerCapture(e.pointerId);
+        el.classList.add('dragging');
+        hush();
+      }
+      x = start.x + dx;
+      y = start.y + dy;
+      el.style.setProperty('--dx', x + 'px');
+      el.style.setProperty('--dy', y + 'px');
+    });
+    const drop = () => { start = null; el.classList.remove('dragging'); };
+    el.addEventListener('pointerup', drop);
+    el.addEventListener('pointercancel', drop);
+
+    el.addEventListener('click', (e) => {
+      if (moved && isStudio()) { e.preventDefault(); moved = false; return; }
+      if (e.pointerType === 'touch') say(el);
+    });
   });
 
-  // ── 3. WHATSAPP BUTTON PULSE ───────────────────────────────
-  const style = document.createElement('style');
-  style.textContent = `
-    @keyframes waPulse {
-      0%   { box-shadow: 0 0 0 0 rgba(37, 211, 102, 0.55); }
-      70%  { box-shadow: 0 0 0 14px rgba(37, 211, 102, 0); }
-      100% { box-shadow: 0 0 0 0 rgba(37, 211, 102, 0); }
-    }
-    .btn.pulse {
-      animation: waPulse 1.8s ease-in-out 3;
-    }
-  `;
-  document.head.appendChild(style);
+  // ── 4. BUTTONS ──────────────────────────────────────────────
+  const lightsButton = document.getElementById('lights');
+  const plainButton = document.getElementById('plain');
 
-  setTimeout(function () {
-    document.querySelectorAll('.btn').forEach(function (btn) {
-      btn.classList.add('pulse');
-      btn.addEventListener('animationend', function () {
-        btn.classList.remove('pulse');
-      });
-    });
-  }, 2000);
-
-  // ── 4. PRICE BUTTON — CLICK FEEDBACK ──────────────────────
-  document.querySelectorAll('.price-btn').forEach(function (btn) {
-    btn.addEventListener('click', function () {
-      document.querySelectorAll('.price-btn').forEach(function (b) {
-        b.style.background = '';
-        b.style.color = '';
-      });
-      btn.style.background = '#f5c842';
-      btn.style.color = '#0d0a06';
-    });
+  lightsButton.addEventListener('click', () => {
+    lightsButton.setAttribute('aria-pressed', String(root.classList.toggle('lights-on')));
   });
 
-});
+  function showView() {
+    plainButton.textContent = isStudio() ? 'Plain view' : 'Picture view';
+    if (!isStudio()) return;
+    loadFrames();
+    resize();
+    update();
+  }
+
+  plainButton.addEventListener('click', () => {
+    // Stay on the section being read; the two views have different heights.
+    const scenes = Array.from(document.querySelectorAll('.scene'));
+    const current = scenes.filter((s) => s.getBoundingClientRect().top < innerHeight / 2).pop() || scenes[0];
+    const toPlain = isStudio();
+    hush();
+    root.classList.toggle('plain', toPlain);
+    root.classList.toggle('studio', !toPlain);
+    showView();
+    current.scrollIntoView({ behavior: 'instant' });
+  });
+
+  showView();
+})();

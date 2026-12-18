@@ -146,7 +146,7 @@ Krishnarjuna_Jyothishya_M6/
 ├── style.css
 ├── script.js
 ├── README.md
-├── krishna-arjuna-vishnu.jpg
+├── assets/            (fonts: Anton, Inter)
 └── Public/
     └── Frames/
         ├── KAJ_BG-001.jpg
